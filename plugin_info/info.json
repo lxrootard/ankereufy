@@ -1,0 +1,19 @@
+{
+	"id" : "ankereufy",
+	"name" : "Anker Eufy",
+	"description" : {
+		"fr_FR": "Plugin permettant de piloter les périphériques de sécurité Anker Eufy: caméras, sonnettes, stations...",
+		"en_US": "Plugin to control the Anker Eufy security devices: webcams, ringbells, stations..."
+	},
+	"licence" : "AGPL",
+	"author" : "lxrootard",
+	"require" : "4.5",
+	"category" : "security",
+	"hasDependency" : true,
+	"hasOwnDeamon" : true,
+	"maxDependancyInstallTime" : 15,
+	"language": [ "fr_FR", "en_US" ],
+	"compatibility": [ "docker", "diy","rpi","v4" ],
+	"changelog" : "https:\/\/github.com\/lxrootard\/ankereufy#changelog",
+	"documentation" : "https:\/\/github.com\/lxrootard\/ankereufy"
+}

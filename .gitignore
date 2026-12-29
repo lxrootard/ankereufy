@@ -1,0 +1,14 @@
+core/config/common.config.php
+data/docker-compose.yml
+data/store/
+data/tmp/
+resources/python_venv/
+.project
+.DS_Store
+Thumbs.db
+*.php~
+*.pyc
+*.old
+*.new
+.remote-sync.json
+.vscode

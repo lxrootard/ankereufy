@@ -1,0 +1,19 @@
+{
+  "pre-install": {},
+  "apt": {
+    "python3" : {},
+    "python3-pip" : {}
+  },
+  "pip3": {
+    "wheel" : {},
+    "requests" : {},
+    "pyudev" : {},
+    "websockets" : { "version": "15.0.1" },
+    "jeedomdaemon": {}
+  },
+  "npm": {},
+  "yarn": {},
+  "plugin": {},
+  "post-install": {
+  }
+}

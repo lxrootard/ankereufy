@@ -1,0 +1,109 @@
+#!/bin/bash
+#set -x
+local='127.0.0.1:3000'
+url=$local
+image='ghcr.io/mega-yfue/ha-eufy-sdk-bridge'
+eufyfile=$(realpath "$0")
+data=$(dirname "$eufyfile")/../data
+res=$(dirname "$eufyfile")/../resources
+pyexec='/usr/bin/python3'
+venv=$res/python_venv
+
+[[ -d $venv ]] && pyexec=$venv/bin/python3 ;
+
+usage() {
+ echo "usage: $0 [-h] [-u url] [-d device] [-l] action"
+ echo "-h show this help message and exit"
+ echo "-u URL eufy-bridge URL, default 127.0.0.1:3000"
+ echo "action: { install|uninstall|upgrade|start|stop|restart|status|health|logs|test }"
+ echo "test optional arguments:"
+ echo "      -l list all devices"
+ echo "      -d DEVICE device serial number"
+ echo ""
+ echo "Examples: "
+ echo "eufy status # check the image and container status"
+ echo "eufy install|uninstall|upgrade # image management"
+ echo "eufy start|stop|restart # container management"
+ echo "eufy health # check if the container is connected to the eufy cloud"
+ echo "eufy logs # get the container logs"
+ echo "eufy -d DEVICE test # test a given device (serial number starting by Txxx)"
+ echo "eufy -l test # test all available devices"
+}
+
+img_installed=`sudo docker images --format '{{.Repository}}' | grep -i $image`
+container_id=`sudo docker ps -a | grep -i $image|awk '{ print $1 }'`
+[ ! -f $data/docker-compose.yml ] && echo 'eufy-bridge yaml file not found' && exit 1;
+
+opts=''
+while getopts "ld:u:h" opt; do
+   case "$opt" in
+	l) opts="$opts"' -l ' ;;
+	d) opts="$opts"' -d '"$OPTARG" ;;
+	u) url="$OPTARG" ;;
+	h) usage ; exit 1 ;;
+   esac
+done
+shift $(( OPTIND - 1 ))
+action=$1
+[ -z "$action" ] && usage && exit 1 ;
+
+#echo eufy 'action:' $action 'options:' $opts
+#echo 'img_installed: ' $img_installed
+#echo 'container_id: ' $container_id
+#echo 'url:' $url
+
+case $action in
+	start|install)
+		[ "$url" != "$local" ] && echo 'this action is not available on remote target' && exit 1;
+		[ "$url" == "$local" ] && [ "$container_id" != "" ] && echo 'container already running: ' $container_id && exit 1;
+		echo 'starting image' $image
+		docker compose -f $data/docker-compose.yml up -d
+		exit 0 ;;
+        health)
+                [ "$url" == "$local" ] && [ "$container_id" == "" ] && echo 'container not running' && exit 1;
+                url="http://"$url"/healthz"
+                echo "checking eufy-bridge url:" $url
+                curl $url ; echo '\n'
+		exit 0;;
+	test)
+		[ "$url" == "$local" ] && [ "$container_id" == "" ] && echo 'container not running' && exit 1;
+                url="ws://"$url
+                echo "testing  eufy-bridge url:" $url "options:" $opts
+                echo python3 path: $pyexec
+                $pyexec $res/test_bridge.py  -u $url $opts
+		exit 0 ;;
+esac
+
+[ "$img_installed" == "" ] && echo 'eufy-bridge image not installed' && exit 1;
+case $action in
+        stop)
+                [ "$container_id" == "" ] && echo 'container not running' && exit 1;
+                echo 'stopping container ' $container_id
+		docker rm -f $container_id ;;
+#		docker compose -f $data/docker-compose.yml down ;;
+        status)
+                echo "image:" $img_installed
+		[ "$container_id" == "" ] && echo 'container: not running' && exit 1;
+		echo "container:" $container_id
+		echo "status: "
+		docker ps -a|grep $container_id ;;
+	logs)
+		[ "$container_id" == "" ] && echo 'container not running' && exit 1;
+		docker logs $container_id ;;
+        restart)
+                $0 stop
+		sleep 1
+                $0 start ;;
+	uninstall)
+		$0 stop
+		echo 'deleting images for ' $image
+		image_id=`docker images -q $image`
+		docker rmi $image_id --force ;;
+	upgrade)
+		$0 uninstall
+		$0 install ;;
+        *)
+                usage
+                exit 1 ;;
+esac
+

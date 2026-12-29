@@ -1,0 +1,23 @@
+services:
+  eufy-bridge:
+    container_name: eufy-bridge
+    image: ghcr.io/mega-yfue/ha-eufy-sdk-bridge:#version#
+    network_mode: host # needed for go2rtc WebRTC (UDP/ICE)
+    privileged: true
+    restart: unless-stopped
+    environment:
+      - EUFY_EMAIL=#user#
+      - EUFY_PASSWORD=#password#
+      - EUFY_COUNTRY=FR
+#     - BRIDGE_HOST="0.0.0.0" # bind all interfaces
+      - BRIDGE_PORT=#port# # change the WS/control port here if 3000 is taken
+      - LANGUAGE=fr
+#     - BRIDGE_DEBUG=1
+    volumes:
+      - #store#:/app/data
+    healthcheck:
+      test: 'curl -sf http://#host#:#port#/healthz || exit 1'
+      interval: 1m
+      timeout: 1s
+      start_period: 5s
+      retries: 3
